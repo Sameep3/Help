@@ -1,0 +1,411 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.Random;
+
+public class DuneGame extends JPanel implements ActionListener, KeyListener {
+
+    // --- CONFIGURATION ---
+    private static final int WIDTH = 320;  // Internal "Low Res" Width
+    private static final int HEIGHT = 240; // Internal "Low Res" Height
+    private static final int SCALE = 3;    // Scale up for the window (960x720)
+    private static final int FPS = 60;
+
+    // --- GAME STATE ---
+    private enum State { MENU, PLAYING, GAME_OVER }
+    private State state = State.MENU;
+    private Timer timer;
+    private Random random = new Random();
+    private long score = 0;
+    private long highScore = 0;
+    private int shakeMagnitude = 0; // For screen shake effect
+
+    // --- ENTITIES ---
+    private Player player;
+    private Worm worm;
+    private ArrayList<Spice> spices = new ArrayList<>();
+    private ArrayList<Particle> particles = new ArrayList<>();
+
+    // --- INPUT ---
+    private boolean up, down, left, right;
+
+    // --- GRAPHICS BUFFER ---
+    private BufferedImage buffer; // The low-res pixel canvas
+
+    public DuneGame() {
+        // Window Setup
+        setPreferredSize(new Dimension(WIDTH * SCALE, HEIGHT * SCALE));
+        setBackground(Color.BLACK);
+        setFocusable(true);
+        addKeyListener(this);
+
+        // Graphics Setup
+        buffer = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
+
+        // Game Loop
+        timer = new Timer(1000 / FPS, this);
+        timer.start();
+
+        // Initialize Game
+        resetGame();
+    }
+
+    private void resetGame() {
+        player = new Player(WIDTH / 2, HEIGHT / 2);
+        worm = new Worm();
+        spices.clear();
+        particles.clear();
+        score = 0;
+        shakeMagnitude = 0;
+        spawnSpice(5);
+    }
+
+    private void spawnSpice(int count) {
+        for (int i = 0; i < count; i++) {
+            spices.add(new Spice(random.nextInt(WIDTH - 10) + 5, random.nextInt(HEIGHT - 10) + 5));
+        }
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        if (state == State.PLAYING) {
+            updateGame();
+        }
+        repaint();
+    }
+
+    private void updateGame() {
+        // 1. Update Player
+        player.update(up, down, left, right);
+
+        // 2. Update Worm (AI)
+        worm.update(player.x, player.y);
+
+        // 3. Collision: Worm vs Player
+        if (worm.getBounds().intersects(player.getBounds()) && worm.isActive) {
+            triggerExplosion(player.x, player.y, new Color(200, 50, 50));
+            if (score > highScore) highScore = score;
+            state = State.GAME_OVER;
+        }
+
+        // 4. Collision: Player vs Spice
+        Iterator<Spice> spiceIt = spices.iterator();
+        while (spiceIt.hasNext()) {
+            Spice s = spiceIt.next();
+            if (player.getBounds().intersects(s.getBounds())) {
+                score += 100;
+                spiceIt.remove();
+                triggerExplosion(s.x, s.y, new Color(0, 150, 255)); // Blue spice explosion
+                spawnSpice(1); // Spawn new spice
+                
+                // Slight difficulty increase
+                if (score % 500 == 0) worm.speed += 0.1f;
+            }
+        }
+
+        // 5. Particles
+        Iterator<Particle> partIt = particles.iterator();
+        while (partIt.hasNext()) {
+            Particle p = partIt.next();
+            p.update();
+            if (p.life <= 0) partIt.remove();
+        }
+
+        // 6. Screen Shake decay
+        if (shakeMagnitude > 0) shakeMagnitude--;
+    }
+
+    private void triggerExplosion(double x, double y, Color c) {
+        for (int i = 0; i < 20; i++) {
+            particles.add(new Particle(x, y, c));
+        }
+        shakeMagnitude = 5;
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+
+        // Draw everything to the low-res buffer
+        Graphics2D g2d = buffer.createGraphics();
+
+        // 1. Draw Background (The Desert)
+        g2d.setColor(new Color(210, 150, 80)); // Dune Sand
+        g2d.fillRect(0, 0, WIDTH, HEIGHT);
+        
+        // Add some noise/texture to sand
+        g2d.setColor(new Color(190, 130, 60)); 
+        for(int i=0; i<50; i++) {
+             int rx = random.nextInt(WIDTH);
+             int ry = random.nextInt(HEIGHT);
+             g2d.fillRect(rx, ry, 2, 1);
+        }
+
+        if (state == State.PLAYING || state == State.GAME_OVER) {
+            // Draw Spices
+            for (Spice s : spices) s.draw(g2d);
+
+            // Draw Worm (Underground shadow or surfaced beast)
+            worm.draw(g2d);
+
+            // Draw Player
+            player.draw(g2d);
+
+            // Draw Particles
+            for (Particle p : particles) p.draw(g2d);
+        }
+
+        // UI Overlay
+        drawUI(g2d);
+
+        g2d.dispose();
+
+        // SCALE UP: Draw the buffer to the actual window
+        Graphics2D gWin = (Graphics2D) g;
+        // Nearest Neighbor for that crisp pixel look
+        gWin.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        
+        // Handle Screen Shake
+        int offsetX = (shakeMagnitude > 0) ? random.nextInt(shakeMagnitude * 2) - shakeMagnitude : 0;
+        int offsetY = (shakeMagnitude > 0) ? random.nextInt(shakeMagnitude * 2) - shakeMagnitude : 0;
+
+        gWin.drawImage(buffer, offsetX, offsetY, WIDTH * SCALE, HEIGHT * SCALE, null);
+        gWin.dispose();
+    }
+
+    private void drawUI(Graphics2D g) {
+        if (state == State.MENU) {
+            g.setColor(new Color(0, 0, 0, 150));
+            g.fillRect(0, 0, WIDTH, HEIGHT);
+            g.setColor(new Color(50, 150, 255)); // Spice Blue
+            g.setFont(new Font("Monospaced", Font.BOLD, 20));
+            drawCenteredString(g, "DUNE: SPICE RUNNER", HEIGHT / 3);
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Monospaced", Font.PLAIN, 10));
+            drawCenteredString(g, "Arrows to Move. Collect Blue Spice.", HEIGHT / 2);
+            drawCenteredString(g, "Avoid the Worm.", HEIGHT / 2 + 15);
+            g.setColor(Color.YELLOW);
+            drawCenteredString(g, "PRESS ENTER TO START", HEIGHT / 2 + 40);
+        } else if (state == State.PLAYING) {
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Monospaced", Font.BOLD, 10));
+            g.drawString("SPICE: " + score, 5, 12);
+        } else if (state == State.GAME_OVER) {
+            g.setColor(new Color(50, 0, 0, 150));
+            g.fillRect(0, 0, WIDTH, HEIGHT);
+            g.setColor(Color.RED);
+            g.setFont(new Font("Monospaced", Font.BOLD, 20));
+            drawCenteredString(g, "YOU DIED", HEIGHT / 3);
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Monospaced", Font.PLAIN, 10));
+            drawCenteredString(g, "Score: " + score, HEIGHT / 2);
+            drawCenteredString(g, "High Score: " + highScore, HEIGHT / 2 + 15);
+            g.setColor(Color.YELLOW);
+            drawCenteredString(g, "PRESS ENTER TO RESTART", HEIGHT / 2 + 40);
+        }
+    }
+
+    private void drawCenteredString(Graphics g, String text, int y) {
+        FontMetrics metrics = g.getFontMetrics(g.getFont());
+        int x = (WIDTH - metrics.stringWidth(text)) / 2;
+        g.drawString(text, x, y);
+    }
+
+    // --- INNER CLASSES (ENTITIES) ---
+
+    class Player {
+        double x, y;
+        double dx, dy; // Velocity
+        int size = 6;
+        double speed = 0.5;
+        double friction = 0.85; // Sliding on sand feel
+
+        public Player(int startX, int startY) {
+            this.x = startX;
+            this.y = startY;
+        }
+
+        public void update(boolean up, boolean down, boolean left, boolean right) {
+            // Acceleration
+            if (up) dy -= speed;
+            if (down) dy += speed;
+            if (left) dx -= speed;
+            if (right) dx += speed;
+
+            // Apply Velocity
+            x += dx;
+            y += dy;
+
+            // Apply Friction
+            dx *= friction;
+            dy *= friction;
+
+            // Boundary Check
+            if (x < 0) x = 0;
+            if (y < 0) y = 0;
+            if (x > WIDTH - size) x = WIDTH - size;
+            if (y > HEIGHT - size) y = HEIGHT - size;
+        }
+
+        public void draw(Graphics2D g) {
+            // Shadow
+            g.setColor(new Color(0,0,0, 50));
+            g.fillOval((int)x+1, (int)y+size-2, size, 3);
+            
+            // Body (Stillsuit Dark Grey)
+            g.setColor(new Color(40, 40, 40));
+            g.fillRect((int)x, (int)y, size, size);
+            
+            // Eyes of Ibad (Glowing Blue)
+            g.setColor(new Color(100, 200, 255));
+            g.fillRect((int)x + 1, (int)y + 1, 1, 1);
+            g.fillRect((int)x + 3, (int)y + 1, 1, 1);
+        }
+
+        public Rectangle getBounds() {
+            return new Rectangle((int)x, (int)y, size, size);
+        }
+    }
+
+    class Worm {
+        double x, y;
+        int size = 24;
+        double speed = 0.8; // Initial speed
+        boolean isActive = true;
+
+        public Worm() {
+            reset();
+        }
+
+        public void reset() {
+            // Start off screen
+            x = -50;
+            y = -50;
+            speed = 0.8;
+        }
+
+        public void update(double targetX, double targetY) {
+            // Simple tracking AI
+            double angle = Math.atan2(targetY - y, targetX - x);
+            x += Math.cos(angle) * speed;
+            y += Math.sin(angle) * speed;
+            
+            // "Breach" animation logic could go here, simplified for single file
+        }
+
+        public void draw(Graphics2D g) {
+            // Draw the "Disturbed Sand" around the worm
+            g.setColor(new Color(160, 100, 50));
+            g.fillOval((int)x - 4, (int)y - 4, size + 8, size + 8);
+
+            // Draw the Maw
+            g.setColor(new Color(30, 20, 10)); // Deep dark brown/black
+            g.fillOval((int)x, (int)y, size, size);
+
+            // Teeth (Ring)
+            g.setColor(Color.WHITE);
+            g.drawOval((int)x + 2, (int)y + 2, size - 4, size - 4);
+            
+            // Center (Gullet)
+            g.setColor(Color.BLACK);
+            g.fillOval((int)x + 6, (int)y + 6, size - 12, size - 12);
+        }
+
+        public Rectangle getBounds() {
+            // Hitbox is smaller than visual size to be forgiving
+            return new Rectangle((int)x + 4, (int)y + 4, size - 8, size - 8);
+        }
+    }
+
+    class Spice {
+        int x, y;
+        int size = 4;
+
+        public Spice(int x, int y) {
+            this.x = x;
+            this.y = y;
+        }
+
+        public void draw(Graphics2D g) {
+            // Glow effect
+            g.setColor(new Color(0, 100, 255, 100));
+            g.fillOval(x-1, y-1, size+2, size+2);
+            // Core
+            g.setColor(new Color(100, 200, 255));
+            g.fillRect(x, y, size, size);
+        }
+
+        public Rectangle getBounds() {
+            return new Rectangle(x, y, size, size);
+        }
+    }
+
+    class Particle {
+        double x, y, dx, dy;
+        int life = 30;
+        Color color;
+
+        public Particle(double x, double y, Color c) {
+            this.x = x;
+            this.y = y;
+            this.color = c;
+            Random r = new Random();
+            this.dx = r.nextGaussian() * 1.5;
+            this.dy = r.nextGaussian() * 1.5;
+        }
+
+        public void update() {
+            x += dx;
+            y += dy;
+            life--;
+        }
+
+        public void draw(Graphics2D g) {
+            g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.max(0, life * 255 / 30)));
+            g.fillRect((int)x, (int)y, 2, 2);
+        }
+    }
+
+    // --- KEYBOARD INPUT ---
+
+    @Override
+    public void keyPressed(KeyEvent e) {
+        int k = e.getKeyCode();
+        if (state == State.MENU || state == State.GAME_OVER) {
+            if (k == KeyEvent.VK_ENTER) {
+                resetGame();
+                state = State.PLAYING;
+            }
+        }
+        if (k == KeyEvent.VK_UP || k == KeyEvent.VK_W) up = true;
+        if (k == KeyEvent.VK_DOWN || k == KeyEvent.VK_S) down = true;
+        if (k == KeyEvent.VK_LEFT || k == KeyEvent.VK_A) left = true;
+        if (k == KeyEvent.VK_RIGHT || k == KeyEvent.VK_D) right = true;
+    }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+        int k = e.getKeyCode();
+        if (k == KeyEvent.VK_UP || k == KeyEvent.VK_W) up = false;
+        if (k == KeyEvent.VK_DOWN || k == KeyEvent.VK_S) down = false;
+        if (k == KeyEvent.VK_LEFT || k == KeyEvent.VK_A) left = false;
+        if (k == KeyEvent.VK_RIGHT || k == KeyEvent.VK_D) right = false;
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {}
+
+    // --- MAIN ---
+    public static void main(String[] args) {
+        JFrame frame = new JFrame("Dune: Spice Runner");
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setResizable(false);
+        frame.add(new DuneGame());
+        frame.pack();
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+    }
+}
