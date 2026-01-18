@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CompeteAI | Professional FBLA, DECA & HOSA Trainer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 900: '#1e3a8a' },
+                        deca: '#00539b', fbla: '#be2c37', hosa: '#003366'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .loader { border: 3px solid #f3f3f3; border-top: 3px solid #3b82f6; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Rubric Card Styling */
+        .rubric-card { border-left: 4px solid transparent; transition: all 0.2s; }
+        .rubric-card.good { border-color: #22c55e; background: #f0fdf4; }
+        .rubric-card.bad { border-color: #ef4444; background: #fef2f2; }
+        .typing-dot { animation: typing 1.4s infinite ease-in-out both; }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex overflow-hidden font-sans">
+
+<div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in">
+    <div class="bg-white p-8 rounded-2xl w-full max-w-md shadow-2xl border border-slate-100">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-xl text-slate-900">Unlock AI Features</h3>
+            <button onclick="toggleSettings()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p class="text-sm text-slate-500 mb-6 leading-relaxed">To use the AI Coach, you need a free Google Gemini API Key. Your key is stored locally in your browser and is never sent to our servers.</p>
+
+        <div class="space-y-4">
+            <div>
+                <label class="text-xs font-bold uppercase text-slate-400">Gemini API Key</label>
+                <input id="api-key-input" type="password" class="w-full mt-1 border border-slate-200 bg-slate-50 p-3 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none transition" placeholder="AIzaSy...">
+            </div>
+            <button onclick="saveApiKey()" class="w-full bg-slate-900 text-white py-3 rounded-xl font-bold hover:bg-slate-800 transition shadow-lg shadow-slate-900/20">Connect AI Trainer</button>
+        </div>
+        <div class="mt-6 text-center">
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-xs text-brand-600 font-bold hover:underline">Get a free key here <i class="fa-solid fa-external-link-alt ml-1"></i></a>
+        </div>
+    </div>
+</div>
+
+<aside class="w-64 bg-white border-r border-slate-200 flex-shrink-0 flex flex-col hidden md:flex z-20">
+    <div class="p-6 flex items-center gap-3">
+        <div class="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center text-white font-bold text-lg shadow-brand-500/30 shadow-lg">
+            <i class="fa-solid fa-trophy"></i>
+        </div>
+        <span class="font-bold text-xl tracking-tight text-slate-900">Compete<span class="text-brand-600">AI</span></span>
+    </div>
+
+    <nav class="flex-1 px-4 space-y-2 mt-4">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl bg-brand-50 text-brand-700 transition-all">
+            <i class="fa-solid fa-chart-pie w-5"></i> Dashboard
+        </button>
+        <button onclick="switchTab('roleplay')" id="nav-roleplay" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-xl transition-all">
+            <i class="fa-solid fa-user-tie w-5"></i> Judge Roleplay
+        </button>
+        <button onclick="switchTab('tests')" id="nav-tests" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-xl transition-all">
+            <i class="fa-solid fa-list-check w-5"></i> Practice Tests
+        </button>
+        <button onclick="switchTab('presentation')" id="nav-presentation" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-xl transition-all">
+            <i class="fa-solid fa-chalkboard-user w-5"></i> Rubric Grader
+        </button>
+    </nav>
+
+    <div class="p-4 border-t border-slate-200 bg-slate-50/50">
+        <p class="text-[10px] uppercase font-bold text-slate-400 mb-2 px-1">Select Event Type</p>
+        <div class="flex gap-2 mb-4">
+            <button onclick="setOrg('fbla')" id="btn-fbla" class="flex-1 h-8 rounded-lg bg-fbla text-white text-xs font-bold hover:opacity-90 transition shadow-sm transform hover:-translate-y-0.5">FBLA</button>
+            <button onclick="setOrg('deca')" id="btn-deca" class="flex-1 h-8 rounded-lg bg-slate-200 text-slate-600 text-xs font-bold hover:bg-deca hover:text-white transition shadow-sm transform hover:-translate-y-0.5">DECA</button>
+            <button onclick="setOrg('hosa')" id="btn-hosa" class="flex-1 h-8 rounded-lg bg-slate-200 text-slate-600 text-xs font-bold hover:bg-hosa hover:text-white transition shadow-sm transform hover:-translate-y-0.5">HOSA</button>
+        </div>
+
+        <button onclick="toggleSettings()" class="w-full flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl hover:border-brand-300 hover:shadow-sm transition group">
+            <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:text-brand-600 transition">
+                <i class="fa-solid fa-key"></i>
+            </div>
+            <div class="text-left">
+                <p class="text-xs font-bold text-slate-900">API Settings</p>
+                <p class="text-[10px] text-slate-500" id="key-status">Status: Checking...</p>
+            </div>
+        </button>
+    </div>
+</aside>
+
+<main class="flex-1 overflow-y-auto bg-slate-50 p-6 md:p-8 relative">
+
+    <div class="md:hidden flex justify-between items-center mb-6">
+        <span class="font-bold text-lg">CompeteAI</span>
+        <button onclick="document.querySelector('aside').classList.toggle('hidden');" class="text-slate-600"><i class="fa-solid fa-bars"></i></button>
+    </div>
+
+    <section id="view-dashboard" class="view-section fade-in max-w-5xl mx-auto">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Hello, <span id="org-display" class="text-fbla">FBLA</span> Competitor.</h1>
+            <p class="text-slate-500 mt-2 text-lg">Your AI trainer is ready. Select a module to begin training.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-4 mb-3">
+                    <div class="p-3 bg-blue-50 text-blue-600 rounded-xl"><i class="fa-solid fa-brain text-xl"></i></div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-400 uppercase">Current Persona</div>
+                        <div class="font-bold text-slate-900" id="dash-persona">Business Judge</div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-4 mb-3">
+                    <div class="p-3 bg-green-50 text-green-600 rounded-xl"><i class="fa-solid fa-check-circle text-xl"></i></div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-400 uppercase">System Status</div>
+                        <div class="font-bold text-slate-900">Online</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="text-xl font-bold text-slate-900 mb-4">Training Modules</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div onclick="switchTab('roleplay')" class="group cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:border-brand-500 transition duration-300">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="p-3 bg-brand-50 text-brand-600 rounded-xl group-hover:bg-brand-600 group-hover:text-white transition"><i class="fa-solid fa-comments text-xl"></i></div>
+                    <i class="fa-solid fa-arrow-right text-slate-300 group-hover:text-brand-600 transition"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-1">Interactive Roleplay</h3>
+                <p class="text-sm text-slate-500">Practice live scenarios with an AI judge that adapts to your responses.</p>
+            </div>
+
+            <div onclick="switchTab('presentation')" class="group cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:border-brand-500 transition duration-300">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="p-3 bg-purple-50 text-purple-600 rounded-xl group-hover:bg-purple-600 group-hover:text-white transition"><i class="fa-solid fa-wand-magic-sparkles text-xl"></i></div>
+                    <i class="fa-solid fa-arrow-right text-slate-300 group-hover:text-purple-600 transition"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-1">Rubric Grader</h3>
+                <p class="text-sm text-slate-500">Paste your speech. Get a score (0-100) based on official rating sheets.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-roleplay" class="view-section hidden fade-in h-[calc(100vh-100px)] flex flex-col">
+        <div class="flex justify-between items-center mb-6 shrink-0">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">Judge Roleplay</h2>
+                <p class="text-slate-500 text-sm">Simulating <span id="rp-org-label" class="font-bold">FBLA</span> Environment</p>
+            </div>
+            <button onclick="generateScenario()" id="btn-gen-scenario" class="bg-white border border-slate-300 px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-50 transition shadow-sm">
+                <i class="fa-solid fa-shuffle mr-2"></i>New Scenario
+            </button>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-6 flex-1 min-h-0">
+            <div class="md:w-1/3 bg-white p-6 rounded-2xl border border-slate-200 overflow-y-auto shadow-sm">
+                <div class="uppercase tracking-wide text-[10px] font-bold text-slate-400 mb-2">Current Challenge</div>
+                <h3 id="scenario-title" class="text-lg font-bold text-slate-900 mb-4">Waiting for inputs...</h3>
+                <div class="prose prose-sm text-slate-600">
+                    <p id="scenario-text">Click "New Scenario" to generate a unique competition prompt tailored to your event type.</p>
+                </div>
+            </div>
+
+            <div class="md:w-2/3 flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative">
+                <div id="chat-history" class="flex-1 p-6 overflow-y-auto space-y-6 bg-slate-50/50">
+                </div>
+
+                <div class="p-4 bg-white border-t border-slate-200">
+                    <div class="relative">
+                        <textarea id="roleplay-input" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none pr-14 shadow-inner" placeholder="Respond to the judge..."></textarea>
+                        <button onclick="sendRoleplayMessage()" class="absolute bottom-3 right-3 w-10 h-10 bg-brand-600 rounded-lg text-white hover:bg-brand-700 flex items-center justify-center transition shadow-md hover:scale-105 active:scale-95">
+                            <i class="fa-solid fa-paper-plane text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-tests" class="view-section hidden fade-in max-w-3xl mx-auto">
+        <div class="mb-8 text-center">
+            <h2 class="text-2xl font-bold text-slate-900">Exam Simulator</h2>
+            <p class="text-slate-500">Generating cluster exam questions for <span id="test-org-label" class="font-bold">FBLA</span></p>
+        </div>
+
+        <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-lg relative overflow-hidden min-h-[400px]">
+            <div id="quiz-loading" class="hidden absolute inset-0 bg-white z-10 flex flex-col items-center justify-center">
+                <div class="loader mb-4"></div>
+                <p class="text-slate-500 text-sm font-medium animate-pulse">Consulting exam database...</p>
+            </div>
+
+            <div id="quiz-content">
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-xs font-bold text-brand-600 bg-brand-50 px-2 py-1 rounded">MULTIPLE CHOICE</span>
+                    </div>
+                    <h3 id="q-text" class="text-xl font-medium text-slate-900 leading-relaxed">Press "Generate Question" to begin your practice session.</h3>
+                </div>
+
+                <div id="q-options" class="space-y-3">
+                </div>
+
+                <div id="feedback-area" class="mt-6 hidden p-5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="flex gap-3">
+                        <div id="feedback-icon" class="text-xl mt-1"></div>
+                        <div>
+                            <p class="text-sm font-bold text-slate-900 mb-1" id="feedback-title"></p>
+                            <p class="text-sm text-slate-600 leading-relaxed" id="feedback-text"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-slate-100 flex justify-end">
+                <button onclick="generateQuestion()" id="next-q-btn" class="bg-brand-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-brand-700 transition shadow-lg shadow-brand-500/20 flex items-center gap-2">
+                    Next Question <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-presentation" class="view-section hidden fade-in max-w-5xl mx-auto">
+        <div class="flex justify-between items-end mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">Rubric Grader</h2>
+                <p class="text-slate-500">AI Grading based on <span id="coach-org-label" class="font-bold">FBLA</span> National Standards.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 h-[600px]">
+            <div class="flex flex-col h-full">
+                <div class="bg-white p-1 rounded-xl border border-slate-200 shadow-sm flex-1 flex flex-col">
+                    <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex justify-between items-center rounded-t-lg">
+                        <span class="text-xs font-bold text-slate-400">YOUR SCRIPT / SPEECH</span>
+                        <button onclick="document.getElementById('speech-input').value=''" class="text-xs text-slate-400 hover:text-red-500">Clear</button>
+                    </div>
+                    <textarea id="speech-input" class="w-full flex-1 p-5 text-sm bg-white rounded-b-lg focus:outline-none resize-none font-mono leading-relaxed" placeholder="Paste your introduction, roleplay response, or prepared speech here..."></textarea>
+                </div>
+                <button onclick="analyzeSpeech()" id="btn-analyze" class="mt-4 w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition flex items-center justify-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-gavel"></i> Judge My Performance
+                </button>
+            </div>
+
+            <div id="analysis-output" class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col relative overflow-hidden">
+                <div id="coach-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400">
+                    <i class="fa-solid fa-clipboard-list text-5xl mb-4 opacity-20"></i>
+                    <p>Waiting for submission...</p>
+                </div>
+
+                <div id="coach-content" class="hidden flex-1 overflow-y-auto p-6 space-y-6">
+                    <div class="flex items-center justify-between pb-6 border-b border-slate-100">
+                        <div>
+                            <p class="text-sm text-slate-500 uppercase font-bold">Overall Score</p>
+                            <h3 class="text-4xl font-bold text-slate-900" id="score-val">--</h3>
+                        </div>
+                        <div class="h-16 w-16 rounded-full border-4 border-slate-100 flex items-center justify-center relative">
+                            <i class="fa-solid fa-star text-yellow-400 text-xl"></i>
+                        </div>
+                    </div>
+
+                    <div id="feedback-cards" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    // --- CONFIGURATION ---
+    const CONFIG = {
+        fbla: { color: '#be2c37', name: 'FBLA', focus: 'Business Administration, Ethics, Leadership', role: 'Strict Business Executive' },
+        deca: { color: '#00539b', name: 'DECA', focus: 'Marketing, Finance, KPIs, Closing the Deal', role: 'Marketing Director' },
+        hosa: { color: '#003366', name: 'HOSA', focus: 'Medical Terminology, Empathy, Patient Care, Procedures', role: 'Medical Board Examiner' }
+    };
+
+    let currentOrg = 'fbla';
+    let apiKey = localStorage.getItem('gemini_api_key') || '';
+    let currentQuizAnswer = null;
+
+    // --- INITIALIZATION ---
+    function init() {
+        checkKeyStatus();
+        setOrg('fbla');
+    }
+
+    function checkKeyStatus() {
+        const status = document.getElementById('key-status');
+        if(apiKey && apiKey.length > 10) {
+            status.innerHTML = `<span class="text-green-600 font-bold">● Connected</span>`;
+        } else {
+            status.innerHTML = `<span class="text-red-500 font-bold">● No Key</span>`;
+            setTimeout(() => toggleSettings(true), 1000);
+        }
+    }
+
+    // --- UI HELPERS ---
+    function toggleSettings(forceOpen = false) {
+        const modal = document.getElementById('settings-modal');
+        if (forceOpen || modal.classList.contains('hidden')) {
+            modal.classList.remove('hidden');
+            document.getElementById('api-key-input').value = apiKey;
+        } else {
+            modal.classList.add('hidden');
+        }
+    }
+
+    function saveApiKey() {
+        // TRIM WHITESPACE to prevent errors
+        const key = document.getElementById('api-key-input').value.trim();
+        if (key) {
+            apiKey = key;
+            localStorage.setItem('gemini_api_key', key);
+            checkKeyStatus();
+            toggleSettings();
+            alert("Key Saved! Try generating a scenario now.");
+        }
+    }
+
+    function setOrg(org) {
+        currentOrg = org;
+        const conf = CONFIG[org];
+
+        document.querySelectorAll('[onclick^="setOrg"]').forEach(b => {
+            b.classList.remove('bg-fbla', 'bg-deca', 'bg-hosa', 'text-white');
+            b.classList.add('bg-slate-200', 'text-slate-600');
+        });
+
+        const activeBtn = document.getElementById(`btn-${org}`);
+        activeBtn.classList.remove('bg-slate-200', 'text-slate-600');
+        activeBtn.classList.add(`bg-${org}`, 'text-white');
+
+        document.getElementById('org-display').innerText = conf.name;
+        document.getElementById('org-display').className = `text-${org}`;
+        document.getElementById('dash-persona').innerText = conf.role;
+        ['rp-org-label', 'test-org-label', 'coach-org-label'].forEach(id => {
+            const el = document.getElementById(id);
+            if(el) {
+                el.innerText = conf.name;
+                el.className = `font-bold text-${org}`;
+            }
+        });
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+        document.getElementById('view-' + tabId).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(el => {
+            el.classList.remove('bg-brand-50', 'text-brand-700');
+            el.classList.add('text-slate-600', 'hover:bg-slate-50');
+        });
+        document.getElementById('nav-' + tabId).classList.add('bg-brand-50', 'text-brand-700');
+    }
+
+    // --- ROBUST AI BACKEND (FIXED) ---
+    async function callGemini(prompt) {
+        if (!apiKey) {
+            toggleSettings(true);
+            return null;
+        }
+
+        // Try the standard Flash model first
+        let model = 'gemini-1.5-flash';
+        let url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+        try {
+            let response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+
+            // If Flash fails (404/400), try the fallback "Pro" model
+            if (!response.ok) {
+                console.warn("Flash model failed, trying fallback...");
+                model = 'gemini-pro'; // Fallback model
+                url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+                response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+            }
+
+            const data = await response.json();
+
+            // Detailed Error Handling
+            if (data.error) {
+                console.error("API Error Details:", data.error);
+                let msg = data.error.message;
+
+                if (msg.includes("API key not valid")) {
+                    alert("Error: Your API Key is invalid. Please check for spaces or typos.");
+                    toggleSettings(true);
+                } else if (msg.includes("not supported")) {
+                    alert("Error: Location or Model not supported. Ensure your Google Cloud project has 'Generative Language API' enabled.");
+                } else {
+                    alert(`AI Error: ${msg}`);
+                }
+                return null;
+            }
+
+            return data.candidates[0].content.parts[0].text;
+
+        } catch (error) {
+            console.error("Network Error:", error);
+            alert(`Connection Error: ${error.message}. Check your internet connection.`);
+            return null;
+        }
+    }
+
+    // --- ROLEPLAY ENGINE ---
+    async function generateScenario() {
+        const btn = document.getElementById('btn-gen-scenario');
+        const oldText = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Generating...';
+        btn.disabled = true;
+
+        const prompt = `Create a specific, challenging competition roleplay scenario for ${CONFIG[currentOrg].name}.
+        Focus Area: ${CONFIG[currentOrg].focus}.
+        Format strictly:
+        TITLE: [Short Title]
+        SCENARIO: [2-3 sentences context]
+        JUDGE: [First sentence the judge says]`;
+
+        const res = await callGemini(prompt);
+
+        if (res) {
+            const title = res.match(/TITLE: (.*)/)?.[1] || "Scenario";
+            const text = res.match(/SCENARIO: ([\s\S]*?)JUDGE:/)?.[1]?.trim() || res;
+            const opening = res.split('JUDGE:')[1]?.trim() || "Begin.";
+
+            document.getElementById('scenario-title').innerText = title;
+            document.getElementById('scenario-text').innerText = text;
+
+            const history = document.getElementById('chat-history');
+            history.innerHTML = '';
+            addChatMessage('ai', opening);
+        }
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+    }
+
+    function addChatMessage(role, text) {
+        const history = document.getElementById('chat-history');
+        const isAI = role === 'ai';
+        const html = `
+            <div class="flex items-start gap-3 ${isAI ? '' : 'justify-end'} fade-in">
+                ${isAI ? '<div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-white shrink-0"><i class="fa-solid fa-user-tie text-xs"></i></div>' : ''}
+                <div class="${isAI ? 'bg-white border-slate-200 text-slate-700' : 'bg-brand-600 text-white'} p-4 rounded-2xl ${isAI ? 'rounded-tl-none' : 'rounded-tr-none'} border shadow-sm text-sm max-w-[85%] leading-relaxed">
+                    ${text}
+                </div>
+                ${!isAI ? '<div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-500 shrink-0"><i class="fa-solid fa-user text-xs"></i></div>' : ''}
+            </div>
+        `;
+        history.insertAdjacentHTML('beforeend', html);
+        history.scrollTop = history.scrollHeight;
+    }
+
+    async function sendRoleplayMessage() {
+        const input = document.getElementById('roleplay-input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        addChatMessage('user', text);
+        input.value = '';
+
+        const history = document.getElementById('chat-history');
+        const loadingId = 'loading-' + Date.now();
+        history.insertAdjacentHTML('beforeend', `
+            <div id="${loadingId}" class="flex items-start gap-3 fade-in">
+                <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-white shrink-0"><i class="fa-solid fa-user-tie text-xs"></i></div>
+                <div class="bg-white p-4 rounded-2xl rounded-tl-none border border-slate-200 shadow-sm flex gap-1 items-center h-12">
+                    <div class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></div>
+                    <div class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></div>
+                    <div class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></div>
+                </div>
+            </div>
+        `);
+        history.scrollTop = history.scrollHeight;
+
+        const prompt = `Act as a ${CONFIG[currentOrg].role} for a ${CONFIG[currentOrg].name} competition.
+        The student said: "${text}".
+        Critique their answer implicitly by responding in character. Be professional but strict.
+        Keep response under 50 words. End with a follow-up question.`;
+
+        const reply = await callGemini(prompt);
+        document.getElementById(loadingId).remove();
+        if (reply) addChatMessage('ai', reply);
+    }
+
+    // --- QUIZ ENGINE ---
+    async function generateQuestion() {
+        const container = document.getElementById('quiz-content');
+        const loading = document.getElementById('quiz-loading');
+
+        container.classList.add('opacity-10');
+        loading.classList.remove('hidden');
+
+        const prompt = `Generate a hard multiple choice question for a ${CONFIG[currentOrg].name} competition.
+        Format strictly as JSON:
+        { "question": "...", "options": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "..." }`;
+
+        const raw = await callGemini(prompt);
+        let data;
+
+        try {
+            if(raw) {
+                const jsonStr = raw.match(/\{[\s\S]*\}/)[0];
+                data = JSON.parse(jsonStr);
+            } else { throw new Error("No data"); }
+        } catch(e) {
+            console.log("JSON Parse error or API fail");
+            // Don't alert here, let the UI reset
+            container.classList.remove('opacity-10');
+            loading.classList.add('hidden');
+            return;
+        }
+
+        document.getElementById('q-text').innerText = data.question;
+        const optsDiv = document.getElementById('q-options');
+        optsDiv.innerHTML = '';
+        currentQuizAnswer = data.correctIndex;
+
+        data.options.forEach((opt, i) => {
+            optsDiv.innerHTML += `
+                <button onclick="checkAnswer(this, ${i}, '${data.explanation.replace(/'/g, "\\'")}')" class="quiz-option w-full text-left p-4 rounded-xl border border-slate-200 hover:border-brand-500 hover:bg-brand-50 transition flex items-center gap-3 group bg-white">
+                    <div class="w-8 h-8 rounded-full border-2 border-slate-300 group-hover:border-brand-500 flex items-center justify-center font-bold text-slate-400 text-xs">${String.fromCharCode(65+i)}</div>
+                    <span class="text-slate-700 font-medium">${opt}</span>
+                </button>
+            `;
+        });
+
+        document.getElementById('feedback-area').classList.add('hidden');
+        container.classList.remove('opacity-10');
+        loading.classList.add('hidden');
+    }
+
+    function checkAnswer(btn, idx, explanation) {
+        const isCorrect = idx === currentQuizAnswer;
+        const fbArea = document.getElementById('feedback-area');
+
+        document.querySelectorAll('.quiz-option').forEach(b => {
+            b.disabled = true;
+            b.classList.add('opacity-60');
+        });
+        btn.classList.remove('opacity-60');
+
+        if(isCorrect) {
+            btn.className = "w-full text-left p-4 rounded-xl border border-green-500 bg-green-50 flex items-center gap-3";
+            btn.querySelector('div').innerHTML = '<i class="fa-solid fa-check text-green-600"></i>';
+            btn.querySelector('div').className = "w-8 h-8 rounded-full border-2 border-green-500 flex items-center justify-center";
+            document.getElementById('feedback-title').innerHTML = '<span class="text-green-700">Correct!</span>';
+        } else {
+            btn.className = "w-full text-left p-4 rounded-xl border border-red-500 bg-red-50 flex items-center gap-3";
+            btn.querySelector('div').innerHTML = '<i class="fa-solid fa-xmark text-red-600"></i>';
+            btn.querySelector('div').className = "w-8 h-8 rounded-full border-2 border-red-500 flex items-center justify-center";
+            document.getElementById('feedback-title').innerHTML = '<span class="text-red-700">Incorrect.</span>';
+        }
+
+        document.getElementById('feedback-text').innerText = explanation;
+        fbArea.classList.remove('hidden');
+        fbArea.classList.add('fade-in');
+    }
+
+    // --- GRADING ENGINE ---
+    async function analyzeSpeech() {
+        const text = document.getElementById('speech-input').value.trim();
+        if(!text) return alert("Please enter text first.");
+
+        const btn = document.getElementById('btn-analyze');
+        const output = document.getElementById('coach-content');
+        const placeholder = document.getElementById('coach-placeholder');
+
+        const oldBtnText = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Grading...';
+        btn.disabled = true;
+
+        const prompt = `Act as an official ${CONFIG[currentOrg].name} Judge.
+        Grade this speech/roleplay text based on official rubric standards (Content, Organization, Delivery, Terminology).
+        Input Text: "${text}"
+
+        Return STRICT JSON format:
+        {
+            "score": 85,
+            "strengths": ["Point 1", "Point 2"],
+            "weaknesses": ["Point 1", "Point 2"],
+            "next_steps": "Specific advice"
+        }`;
+
+        const raw = await callGemini(prompt);
+        btn.innerHTML = oldBtnText;
+        btn.disabled = false;
+
+        let data;
+        try {
+            if(raw) {
+                const jsonStr = raw.match(/\{[\s\S]*\}/)[0];
+                data = JSON.parse(jsonStr);
+            } else { throw new Error("No Data"); }
+        } catch(e) {
+            alert("Error parsing AI grade. Try again.");
+            return;
+        }
+
+        document.getElementById('score-val').innerText = data.score;
+        document.getElementById('score-val').className = `text-4xl font-bold ${data.score > 80 ? 'text-green-600' : 'text-orange-500'}`;
+
+        let html = '';
+        data.strengths.forEach(s => html += `<div class="rubric-card good p-4 rounded-lg"><h4 class="font-bold text-green-800 text-xs uppercase mb-1">Strength</h4><p class="text-sm text-green-900">${s}</p></div>`);
+        data.weaknesses.forEach(w => html += `<div class="rubric-card bad p-4 rounded-lg"><h4 class="font-bold text-red-800 text-xs uppercase mb-1">Weakness</h4><p class="text-sm text-red-900">${w}</p></div>`);
+        html += `<div class="bg-slate-100 p-4 rounded-lg mt-4"><h4 class="font-bold text-slate-700 text-xs uppercase mb-1">Judge's Advice</h4><p class="text-sm text-slate-700 italic">"${data.next_steps}"</p></div>`;
+
+        document.getElementById('feedback-cards').innerHTML = html;
+
+        placeholder.classList.add('hidden');
+        output.classList.remove('hidden');
+    }
+
+    init();
+</script>
+</body>
+</html>
